@@ -1,4 +1,5 @@
-#include "protocol.h"
+#include "Prf.h"
+#include "Fpsi.h"
 #include <coproto/Socket/AsioSocket.h>
 #include <cryptoTools/Common/Defines.h>
 #include <cryptoTools/Common/block.h>
@@ -7,16 +8,16 @@
 #include <iostream>
 #include <thread>
 #include <vector>
-#include "OKVS.h"
-#include "SiOPRF.h"
-#include "SoOPPRF.h"
-#include "common.h"
-#include "filter.h"
-#include "genData.h"
-#include "mux.h"
-#include "param.h"
+#include "Okvs.h"
+#include "SiOprf.h"
+#include "SoOpprf.h"
+#include "Common.h"
+#include "DistanceFilter.h"
+#include "TestData.h"
+#include "Mux.h"
+#include "PrefixParams.h"
 #include "secure-join/Prf/AltModPrf.h"
-#include "utils.h"
+#include "Util.h"
 
 using namespace secJoin;
 
@@ -303,13 +304,8 @@ void fuzzyPsiL0(const FpsiConfig &config)
     recvLocalMap.join();
 
     auto preOKVS = OKVS(n * d * (2 * delta + 1));
-    AltModPrf::KeyType senderKey = AltModPrf::KeyType({
-        block(0, 1),
-        block(0, 2),
-        block(0, 3),
-        block(0, 4),
-    });
-    AltModPrf prf(senderKey);
+    AltModPrf::KeyType senderKey = fpsi::fixedPrfKey();
+    fpsi::LocalPrf prf(senderKey);
     // local encoding from set, totally offline
 
     // fmap start
@@ -351,10 +347,10 @@ void fuzzyPsiL0(const FpsiConfig &config)
         std::vector<block> ID_R(n);
         std::vector<block> ID_S(n);
 
-        AltModPrf RO(prng.get());
-        auto key = RO.mExpandedKey;
-        AltModPrf::KeyType k1 = prng.get();
-        AltModPrf::KeyType k0 = k1 ^ key;
+        AltModPrf RO(AltModPrf::KeyType::sample(prng));
+        auto key = RO.getKey();
+        AltModPrf::KeyType k1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType k0 = fpsi::complementaryPrfKeyShare(key, k1);
 
         fuzzyMap(fuzzyMapContext, ID_R, ID_S, k0, k1);
 
@@ -417,13 +413,8 @@ void fuzzyPsiLp(const FpsiConfig &config)
     recvLocalMap.join();
 
     auto preOKVS = OKVS(n * d * (2 * delta + 1));
-    AltModPrf::KeyType senderKey = AltModPrf::KeyType({
-        block(0, 1),
-        block(0, 2),
-        block(0, 3),
-        block(0, 4),
-    });
-    AltModPrf prf(senderKey);
+    AltModPrf::KeyType senderKey = fpsi::fixedPrfKey();
+    fpsi::LocalPrf prf(senderKey);
     // local encoding from set, totally offline
 
     // fmap start
@@ -465,10 +456,10 @@ void fuzzyPsiLp(const FpsiConfig &config)
         std::vector<block> ID_R(n);
         std::vector<block> ID_S(n);
 
-        AltModPrf RO(prng.get());
-        auto key = RO.mExpandedKey;
-        AltModPrf::KeyType k1 = prng.get();
-        AltModPrf::KeyType k0 = k1 ^ key;
+        AltModPrf RO(AltModPrf::KeyType::sample(prng));
+        auto key = RO.getKey();
+        AltModPrf::KeyType k1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType k0 = fpsi::complementaryPrfKeyShare(key, k1);
 
         fuzzyMap(fuzzyMapContext, ID_R, ID_S, k0, k1);
 
@@ -833,13 +824,8 @@ void fuzzyPsiPrefixL0(const FpsiConfig &config)
     recvLocalMap.join();
 
     auto preOKVS = OKVS(2 * n * d * prefixCount);
-    AltModPrf::KeyType senderKey = AltModPrf::KeyType({
-        block(0, 1),
-        block(0, 2),
-        block(0, 3),
-        block(0, 4),
-    });
-    AltModPrf prf(senderKey);
+    AltModPrf::KeyType senderKey = fpsi::fixedPrfKey();
+    fpsi::LocalPrf prf(senderKey);
 
     oc::Timer time;
     time.setTimePoint("begin");
@@ -878,10 +864,10 @@ void fuzzyPsiPrefixL0(const FpsiConfig &config)
         std::vector<block> receiverIds(n);
         std::vector<block> senderIds(n);
 
-        AltModPrf randomOracle(prng.get());
-        auto key = randomOracle.mExpandedKey;
-        AltModPrf::KeyType key1 = prng.get();
-        AltModPrf::KeyType key0 = key1 ^ key;
+        AltModPrf randomOracle(AltModPrf::KeyType::sample(prng));
+        auto key = randomOracle.getKey();
+        AltModPrf::KeyType key1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType key0 = fpsi::complementaryPrfKeyShare(key, key1);
 
         fuzzyMapPrefix(
             fuzzyMapContext, fuzzyMapPrefixParams,
@@ -950,13 +936,8 @@ void fuzzyPsiPrefixLp(const FpsiConfig &config)
     recvLocalMap.join();
 
     auto preOKVS = OKVS(2 * n * d * mapPrefixCount);
-    AltModPrf::KeyType senderKey = AltModPrf::KeyType({
-        block(0, 1),
-        block(0, 2),
-        block(0, 3),
-        block(0, 4),
-    });
-    AltModPrf prf(senderKey);
+    AltModPrf::KeyType senderKey = fpsi::fixedPrfKey();
+    fpsi::LocalPrf prf(senderKey);
 
     oc::Timer time;
     time.setTimePoint("begin");
@@ -995,10 +976,10 @@ void fuzzyPsiPrefixLp(const FpsiConfig &config)
         std::vector<block> receiverIds(n);
         std::vector<block> senderIds(n);
 
-        AltModPrf randomOracle(prng.get());
-        auto key = randomOracle.mExpandedKey;
-        AltModPrf::KeyType key1 = prng.get();
-        AltModPrf::KeyType key0 = key1 ^ key;
+        AltModPrf randomOracle(AltModPrf::KeyType::sample(prng));
+        auto key = randomOracle.getKey();
+        AltModPrf::KeyType key1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType key0 = fpsi::complementaryPrfKeyShare(key, key1);
 
         fuzzyMapPrefix(
             fuzzyMapContext, fuzzyMapPrefixParams,

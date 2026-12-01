@@ -1,13 +1,13 @@
-#include "filter.h"
+#include "DistanceFilter.h"
 #include <cmath>
 #include <cstdlib>
 #include <stdexcept>
 #include <thread>
-#include "SoOPPRF.h"
-#include "b2a.h"
-#include "eq.h"
-#include "mul.h"
-#include "mux.h"
+#include "SoOpprf.h"
+#include "B2a.h"
+#include "Peqt.h"
+#include "Mul.h"
+#include "Mux.h"
 
 using namespace oc;
 

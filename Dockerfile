@@ -1,39 +1,12 @@
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
-
-WORKDIR /home
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    openssl \
-    build-essential \
-    cmake \
-    git \
-    libtool \
-    autoconf \
-    automake \
-    pkg-config \
-    iproute2 \
-    python3 \
-    sudo \
-    nasm \
-    libssl-dev \
-    libgmp-dev \
-    wget \
-    libfmt-dev \
-    && update-ca-certificates \
+    build-essential gcc-13 g++-13 cmake git python3 curl ca-certificates \
+    autoconf automake libtool pkg-config make bzip2 iproute2 libfmt-dev libssl-dev libgmp-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY . /home/FPSI
-
-RUN cd /home/FPSI && \
-    chmod +x build.sh && \
-    ./build.sh
-
-RUN mkdir -p /home/FPSI/build && \
-    cd /home/FPSI/build && \
-    cmake .. && \
-    make -j
-
-WORKDIR /home/FPSI
+WORKDIR /opt/FPSI
+COPY . .
+RUN chmod +x scripts/build.sh && ./scripts/build.sh
+CMD ["bash"]

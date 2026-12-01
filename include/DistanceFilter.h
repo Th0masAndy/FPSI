@@ -4,8 +4,8 @@
 #include <coproto/Socket/AsioSocket.h>
 #include <cryptoTools/Common/Defines.h>
 #include <vector>
-#include "config.h"
-#include "utils.h"
+#include "FpsiConfig.h"
+#include "Util.h"
 
 struct FilterContext {
     const FpsiConfig &config;

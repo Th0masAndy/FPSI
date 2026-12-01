@@ -2,8 +2,8 @@
 
 #include <cryptoTools/Crypto/PRNG.h>
 #include <vector>
-#include "config.h"
-#include "utils.h"
+#include "FpsiConfig.h"
+#include "Util.h"
 
 struct FpsiTestCase {
     PointSet sendSet;

@@ -1,4 +1,4 @@
-#include "common.h"
+#include "Common.h"
 #include <algorithm>
 #include <coproto/Common/macoro.h>
 #include <coproto/Socket/AsioSocket.h>
@@ -8,7 +8,7 @@
 #include <libOTe/TwoChooseOne/Silent/SilentOtExtSender.h>
 #include <unordered_set>
 #include <vector>
-#include "utils.h"
+#include "Util.h"
 
 using namespace oc;
 using namespace std;
@@ -59,10 +59,9 @@ void transferElements(
     std::thread sendOT([&] {
         PRNG otPrng(sysRandomSeed());
         SilentOtExtSender send;
-        send.configure(n, 128);
-        send.mMultType = type;
+        send.configure(n, 128, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
 
-        coproto::sync_wait(send.genSilentBaseOts(otPrng, sock[0]));
+        coproto::sync_wait(send.genBaseCors({}, otPrng, sock[0]));
 
         std::vector<std::array<block, 2>> messages(n);
 
@@ -87,10 +86,9 @@ void transferElements(
     std::thread recvOT([&] {
         PRNG otPrng(sysRandomSeed());
         SilentOtExtReceiver recv;
-        recv.configure(n, 128);
-        recv.mMultType = type;
+        recv.configure(n, 128, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
 
-        coproto::sync_wait(recv.genSilentBaseOts(otPrng, sock[1]));
+        coproto::sync_wait(recv.genBaseCors(otPrng, sock[1]));
 
         std::vector<block> messages(n);
         BitVector choices(choiceBits.data(), choiceBits.size());

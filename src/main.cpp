@@ -1,11 +1,11 @@
 #include <coproto/Socket/AsioSocket.h>
 #include <iostream>
 #include <string_view>
-#include "b2a.h"
-#include "cmp.h"
-#include "common.h"
+#include "B2a.h"
+#include "Cmp.h"
+#include "Common.h"
 #include "cryptoTools/Common/CLP.h"
-#include "protocol.h"
+#include "Fpsi.h"
 
 bool LOG = false;
 

@@ -1,7 +1,8 @@
-#include "SoOPPRF.h"
+#include "SoOpprf.h"
+#include "Prf.h"
 #include <thread>
-#include "SoOPRF.h"
-#include "common.h"
+#include "SoOprf.h"
+#include "Common.h"
 
 namespace {
 
@@ -45,7 +46,7 @@ void SoOPPRFSender::OPPRF(std::vector<oc::block> &keys, std::vector<oc::block> &
 
     auto after = socket->bytesReceived() + socket->bytesSent();
 
-    AltModPrf prf(SoOPRFSender::getKey());
+    fpsi::LocalPrf prf(SoOPRFSender::getKey());
     std::vector<block> values_masked(keys.size());
     prf.eval(keys, values_masked);
 

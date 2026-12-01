@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <string_view>
 #include <vector>
-#include "utils.h"
+#include "Util.h"
 
 inline constexpr oc::u64 kBytesPerChunk = 1ULL << 30;
 inline constexpr oc::u64 kBlocksPerChunk = kBytesPerChunk / sizeof(oc::block);

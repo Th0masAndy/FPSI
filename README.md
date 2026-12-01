@@ -6,55 +6,43 @@ FPSI implements fuzzy matching for two private sets. It includes the two-sided a
 
 ## Requirements
 
-- Linux on **AMD64** Only
-- `cmake`, `make`, `g++ 13`
-- Docker (optional, for isolated builds)
-- Additional third-party libraries [secure-join](https://github.com/ladnir/secure-join) and [volePSI](https://github.com/ladnir/volepsi) (can be installed by the script [build.sh](./build.sh))
-
-
-- **Dependencies :**
+Linux x86-64 with AVX2, AES-NI, PCLMUL and SSE4.1; GCC/G++ 13+, CMake 3.24+ and Git.
+Install the build tools on Ubuntu 24.04:
 
 ```bash
-build-essential
-cmake
-git 
-libtool 
-iproute2 
-python3 
-sudo 
-nasm 
-libssl-dev 
-libgmp-dev 
-wget 
-libfmt-dev
+sudo apt-get update
+sudo apt-get install -y build-essential cmake git curl autoconf automake libtool \
+    pkg-config libfmt-dev libssl-dev libgmp-dev ca-certificates
 ```
 
-## Local build
+## Build
 
-From the project root directory:
+From the project root:
 
 ```bash
-./build.sh    # installs third-party dependencies if needed (about 10-15 mins)
-mkdir -p build && cd build
-cmake ..
-make -j
+./scripts/build.sh
+# Executable: ./build/fpsi
+```
 
-# The executable will be located at ./build/fpsi
+Dependencies are downloaded and built automatically in Release mode.
+AVX-512, VAES and IFMA are enabled automatically when supported by the build machine.
+
+To rebuild FPSI after editing its code:
+
+```bash
+cmake --build build -j 12
 ```
 
 ## Docker (optional)
 
-Use Docker for an isolated or reproducible build environment:
-
 ```bash
-docker build -t <your-image-name> .
-docker run -it --name <your-container-name> --cap-add=NET_ADMIN --memory=512g <your-image-name>
-docker exec -it <your-container-name> bash
+docker build -t fpsi .
+docker run --rm -it fpsi
 ```
 
 ## Command-line Options
 
-All command-line option names are lowercase. Run the built-in help for the complete description:
+Show all options:
 
 ```bash
 ./build/fpsi -h
@@ -67,33 +55,36 @@ All command-line option names are lowercase. Run the built-in help for the compl
 | `-assumption` | One-sided assumption | `0`: unique cell (default), `1`: unique block |
 | `-prefix` | Prefix optimization | flag; when enabled, `delta` must be a power of two |
 | `-sender` | One-sided protocol direction | flag; use the sender-sided protocol |
-| `-n` | Input set size | integer |
-| `-nn` | log2 of input set size | default `10`; tested values: `8`–`16` |
+| `-n` | Input set size per party | integer; takes precedence over `-nn` |
+| `-nn` | log2 of input set size | `n = 2^nn`; default `10` (1,024 points per party) |
 | `-d` | Dimension | integer, default `2` |
 | `-delta` | Distance threshold | integer, default `2` |
-| `-inter` | Intersection size | integer |
+| `-inter` | Number of planted matches | integer, default `4` |
 | `-try` | Number of benchmark runs | integer, default `1` |
 | `-v` | Verbose output | `0`: off (default), `1`: on |
 | `-h`, `--help` | Help | print options and exit |
+
+`-sender` applies to `-type 0 -assumption 0`. Combining `-sender` with
+`-prefix` supports only `-p 0`.
 
 ## Usage Examples
 
 Run the default one-sided protocol:
 
 ```bash
-./build/fpsi -type 0 -p 0 -nn 8 -d 8 -delta 16 -v 1
+./build/fpsi -type 0 -p 0 -nn 8 -d 2 -delta 16 -inter 8 -v 1
 ```
 
 Run the two-sided protocol:
 
 ```bash
-./build/fpsi -type 1 -p 2 -nn 8 -d 8 -delta 16
+./build/fpsi -type 1 -p 2 -nn 8 -d 2 -delta 16 -inter 8 -v 1
 ```
 
 Enable prefix optimization:
 
 ```bash
-./build/fpsi -type 0 -p 0 -nn 8 -d 8 -delta 16 -prefix
+./build/fpsi -type 0 -p 0 -nn 8 -d 2 -delta 16 -inter 8 -prefix -v 1
 ```
 
 ------------------------------------------------------------------------

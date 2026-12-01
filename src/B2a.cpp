@@ -1,11 +1,11 @@
-#include "b2a.h"
+#include "B2a.h"
 #include <cryptoTools/Common/BitVector.h>
 #include <cryptoTools/Common/block.h>
 #include <cstring>
 #include <thread>
 #include <vector>
-#include "common.h"
-#include "utils.h"
+#include "Common.h"
+#include "Util.h"
 
 using namespace oc;
 
@@ -18,8 +18,7 @@ constexpr u64 kCompressedBytesPerValue = 288;
 B2aSender::B2aSender(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     sender = new osuCrypto::SilentOtExtSender();
-    sender->configure(num * 64);
-    sender->mMultType = type;
+    sender->configure(num * 64, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
 
     prng = new PRNG(ZeroBlock);
 }
@@ -34,7 +33,7 @@ void B2aSender::b2a(std::vector<block> &blk, std::vector<u64> &val)
 {
     auto curr_comm = socket->bytesReceived() + socket->bytesSent();
 
-    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
 
     u64 numOts = num * 64;
     std::vector<std::array<block, 2>> messages(numOts);
@@ -69,8 +68,7 @@ void B2aSender::b2a(std::vector<block> &blk, std::vector<u64> &val)
 B2aRecver::B2aRecver(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     receiver = new osuCrypto::SilentOtExtReceiver();
-    receiver->configure(num * 64);
-    receiver->mMultType = type;
+    receiver->configure(num * 64, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
 
     prng = new PRNG(OneBlock);
 }
@@ -83,7 +81,7 @@ B2aRecver::~B2aRecver()
 
 void B2aRecver::b2a(std::vector<block> &blk, std::vector<u64> &val)
 {
-    coproto::sync_wait(receiver->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(receiver->genBaseCors(*prng, *socket));
 
     u64 numOts = num * 64;
     std::vector<block> messages(numOts);

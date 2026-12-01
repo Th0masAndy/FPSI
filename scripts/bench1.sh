@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -e
+cd "$(dirname "$0")/.."
 
 ns=(8 12 16)
 dims=(4 8 16)

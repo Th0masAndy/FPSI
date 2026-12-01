@@ -1,6 +1,6 @@
 #pragma once
 
-#include "config.h"
+#include "FpsiConfig.h"
 
 // uniqueCell
 void fuzzyPsiUniqueCellL0(const FpsiConfig &config);

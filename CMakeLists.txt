@@ -1,37 +1,29 @@
-cmake_minimum_required(VERSION 3.10)
-project(FPSI)
+cmake_minimum_required(VERSION 3.24)
+project(FPSI LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_BUILD_TYPE Release)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
-set(CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/thirdparty/out/install")
-include_directories(include)
-include_directories(${CMAKE_SOURCE_DIR}/thirdparty/out/install/include)
+set(FPSI_DEPENDENCY_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/install"
+    CACHE PATH "Prefix containing matching current libOTe, secureJoin and volePSI builds")
+list(PREPEND CMAKE_PREFIX_PATH "${FPSI_DEPENDENCY_PREFIX}")
 
-file(GLOB SOURCES src/*.cpp)
-
-add_executable(fpsi ${SOURCES})
-
-# secureJoin
-target_include_directories(fpsi PRIVATE ${CMAKE_SOURCE_DIR}/thirdparty/out/install/include/secureJoin)
-
-# Dependencies
-find_package(cryptoTools REQUIRED)
-find_package(libOTe REQUIRED)
-find_package(volePSI REQUIRED)
+find_package(libOTe CONFIG REQUIRED COMPONENTS silentot silent_vole circuits spin boost)
+find_package(secureJoin CONFIG REQUIRED)
+find_package(volePSI CONFIG REQUIRED)
+find_package(blake3 CONFIG REQUIRED)
 find_package(fmt REQUIRED)
 
-target_link_libraries(fpsi PRIVATE oc::cryptoTools oc::libOTe visa::volePSI fmt::fmt)
-target_link_libraries(fpsi PRIVATE ${CMAKE_SOURCE_DIR}/thirdparty/out/install/lib/libsecureJoin.a)
-target_link_libraries(fpsi PRIVATE ${CMAKE_SOURCE_DIR}/thirdparty/out/install/lib/libblake3.a)
-
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/build)
+file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_executable(fpsi ${SOURCES})
+target_include_directories(fpsi PRIVATE include)
+target_link_libraries(fpsi PRIVATE
+    oc::libOTe visa::secureJoin visa::volePSI BLAKE3::blake3 fmt::fmt)
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i.86")
     target_compile_options(fpsi PRIVATE -mpclmul -maes -msse2 -msse4.1)
 endif()
-
-add_definitions(-DNDEBUG)

@@ -1,6 +1,6 @@
-#include "genData.h"
+#include "TestData.h"
 #include <cmath>
-#include "common.h"
+#include "Common.h"
 
 namespace {
 

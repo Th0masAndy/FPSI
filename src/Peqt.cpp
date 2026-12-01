@@ -1,10 +1,10 @@
-#include "eq.h"
+#include "Peqt.h"
 #include <cryptoTools/Common/block.h>
 #include <cryptoTools/Crypto/PRNG.h>
 #include <stdexcept>
 #include <thread>
 #include <vector>
-#include "utils.h"
+#include "Util.h"
 
 namespace {
 

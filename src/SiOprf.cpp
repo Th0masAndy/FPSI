@@ -1,4 +1,4 @@
-#include "SiOPRF.h"
+#include "SiOprf.h"
 #include <algorithm>
 #include <coproto/Common/macoro.h>
 #include <coproto/Socket/AsioSocket.h>
@@ -26,7 +26,7 @@ SiOPRFSender::SiOPRFSender(
     std::vector<oc::block> rk1(AltModPrf::KeySize);
     std::vector<std::array<oc::block, 2>> sk0(AltModPrf::KeySize);
     for (u64 i = 0; i < AltModPrf::KeySize; ++i) {
-        rk1[i] = oc::block(i, *oc::BitIterator((u8 *)&key_, i));
+        rk1[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value().binary, i));
         sk0[i][0] = oc::block(i, 0);
         sk0[i][1] = oc::block(i, 1);
     }
@@ -77,7 +77,7 @@ SiOPRFRecver::SiOPRFRecver(
     for (u64 i = 0; i < AltModPrf::KeySize; ++i) {
         sk1[i][0] = oc::block(i, 0);
         sk1[i][1] = oc::block(i, 1);
-        rk0[i] = oc::block(i, *oc::BitIterator((u8 *)&key_, i));
+        rk0[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value().binary, i));
     }
 
     recver->init(num, *ole, AltModPrfKeyMode::Shared, AltModPrfInputMode::Shared, key_, sk1, rk0);

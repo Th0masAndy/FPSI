@@ -1,4 +1,4 @@
-#include "config.h"
+#include "FpsiConfig.h"
 
 FpsiConfig FpsiConfig::fromCommandLine(const oc::CLP &cmd)
 {

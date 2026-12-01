@@ -4,8 +4,8 @@
 #include <coproto/Socket/AsioSocket.h>
 #include <cstdint>
 #include <vector>
-#include "OKVS.h"
-#include "SoOPRF.h"
+#include "Okvs.h"
+#include "SoOprf.h"
 
 extern bool LOG;
 

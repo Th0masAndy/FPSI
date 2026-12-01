@@ -1,4 +1,4 @@
-#include "protocol.h"
+#include "Fpsi.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -14,15 +14,15 @@
 #include <cryptoTools/Common/Timer.h>
 #include <cryptoTools/Common/block.h>
 #include <cryptoTools/Crypto/PRNG.h>
-#include "SoOPPRF.h"
-#include "b2a.h"
-#include "common.h"
-#include "eq.h"
-#include "genData.h"
-#include "mul.h"
-#include "mux.h"
-#include "param.h"
-#include "utils.h"
+#include "SoOpprf.h"
+#include "B2a.h"
+#include "Common.h"
+#include "Peqt.h"
+#include "TestData.h"
+#include "Mul.h"
+#include "Mux.h"
+#include "PrefixParams.h"
+#include "Util.h"
 
 using namespace oc;
 
