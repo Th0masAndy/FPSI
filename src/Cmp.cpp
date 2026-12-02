@@ -5,7 +5,23 @@
 #include <libOTe/Tools/Coproto.h>
 #include <libOTe/Triple/SilentOtTriple/SilentOtTriple.h>
 #include <vector>
+#include <variant>
 #include <volePSI/Defines.h>
+
+namespace {
+
+void initComparisonTriples(SilentOtTriple &triples, u64 party, u64 count)
+{
+    triples.mLpnMultType = type;
+    triples.init(party, count);
+    // init() uses the library default; select our code before generating bases.
+    std::visit([&](auto &ot) {
+        ot.configure(triples.mN, 2, 1, oc::SilentSecType::SemiHonest,
+            oc::SdNoiseDistribution::Regular, type);
+    }, triples.mSendRecv);
+}
+
+} // namespace
 
 // void CmpSender::compare(std::vector<u64> &data, std::vector<u8> &out, Socket &chl)
 // {
@@ -118,7 +134,7 @@ MillionaireProtocolSender::MillionaireProtocolSender(int num_cmps, int bitlength
     otpack = new NcoOTSender(this->num_digits * roundUpTo(this->num_cmps, 8));
     num_triples_round = roundUpTo(this->num_triples * roundUpTo(this->num_cmps, 8), 128);
     triple_gen = new SilentOtTriple();
-    triple_gen->init(1, num_triples_round);
+    initComparisonTriples(*triple_gen, 1, num_triples_round);
 }
 
 void MillionaireProtocolSender::configure(int bitlength, int radix_base)
@@ -497,7 +513,7 @@ MillionaireProtocolRecver::MillionaireProtocolRecver(int num_cmps, int bitlength
     otpack = new NcoOTRecver(this->num_digits * roundUpTo(this->num_cmps, 8));
     num_triples_round = roundUpTo(this->num_triples * roundUpTo(this->num_cmps, 8), 128);
     triple_gen = new SilentOtTriple();
-    triple_gen->init(0, num_triples_round);
+    initComparisonTriples(*triple_gen, 0, num_triples_round);
 }
 
 void MillionaireProtocolRecver::configure(int bitlength, int radix_base)

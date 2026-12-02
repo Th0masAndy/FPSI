@@ -20,6 +20,45 @@
 #include "Cmp.h"
 #include "Util.h"
 
+namespace {
+
+Proto runGmw(volePSI::Gmw &gmw, Socket &chl)
+{
+    if (gmw.mNumOts != 0) {
+        // Match Gmw::run's existing batch size and worker count.
+        constexpr u64 batchSize = 1ULL << 20;
+        constexpr u64 numThreads = 2;
+        auto &triples = gmw.mSilent;
+        triples.init(gmw.mNumOts, batchSize, numThreads,
+            gmw.mIdx ? Mode::Receiver : Mode::Sender, gmw.mPrng.get());
+
+        // Configure the selected code before deriving any base correlations.
+        for (auto &ot : triples.mSenderOT) {
+            ot.configure(triples.mNumPer, 2, numThreads,
+                oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+        }
+        for (auto &ot : triples.mRecverOT) {
+            ot.configure(triples.mNumPer, 2, numThreads,
+                oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+        }
+        co_await triples.generateBaseOts(gmw.mIdx, gmw.mPrng, chl);
+        co_await triples.expand(chl);
+
+        // Preserve GMW's party-dependent A, B, C, D share layout.
+        const u64 mid = gmw.mNumOts / 128 / 2;
+        if (gmw.mIdx) {
+            gmw.setTriples(triples.mMult.subspan(0, mid), triples.mAdd.subspan(0, mid),
+                triples.mMult.subspan(mid), triples.mAdd.subspan(mid));
+        } else {
+            gmw.setTriples(triples.mMult.subspan(mid), triples.mAdd.subspan(mid),
+                triples.mMult.subspan(0, mid), triples.mAdd.subspan(0, mid));
+        }
+    }
+    co_await gmw.run(chl);
+}
+
+} // namespace
+
 void ssPEQT(u32 idx, std::vector<block> &input, BitVector &out, Socket &chl, u32 numThreads)
 {
     u32 numBins = input.size();
@@ -45,7 +84,10 @@ void ssPEQT(u32 idx, std::vector<block> &input, BitVector &out, Socket &chl, u32
         cmp.implSetInput(0, mLabel, mLabel.cols());
     }
 
-    coproto::sync_wait(cmp.run(chl));
+    if (LOG && idx == 0) {
+        std::cout << "GMW code: " << type << '\n';
+    }
+    coproto::sync_wait(runGmw(cmp, chl));
 
     oc::Matrix<u8> mOut;
     mOut.resize(numBins, 1);

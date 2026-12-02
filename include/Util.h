@@ -425,4 +425,4 @@ inline PointSet neigh(std::span<const u64> point, u64 delta)
     return neighbors;
 }
 
-const osuCrypto::MultType type = osuCrypto::MultType::Tungsten;
+const osuCrypto::MultType type = osuCrypto::MultType::Spin;

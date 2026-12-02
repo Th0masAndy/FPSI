@@ -63,9 +63,8 @@ PEqTSender::PEqTSender(uint64_t num_, uint64_t numThreads_, bool noCompress_, co
     send = new RsPsiSender();
     send->init(num, num, 40, oc::ZeroBlock, false, numThreads);
 
-    auto type = oc::DefaultMultType;
-
-    send->setMultType(type);
+    // RsPsi uses Silent VOLE, which does not support SPIN.
+    send->setMultType(oc::MultType::Tungsten);
 
     if (noCompress) {
         send->mCompress = false;
@@ -89,9 +88,8 @@ PEqTRecver::PEqTRecver(uint64_t num_, uint64_t numThreads_, bool noCompress_, co
     recv = new RsPsiReceiver();
     recv->init(num, num, 40, oc::ZeroBlock, false, numThreads);
 
-    auto type = oc::DefaultMultType;
-
-    recv->setMultType(type);
+    // RsPsi uses Silent VOLE, which does not support SPIN.
+    recv->setMultType(oc::MultType::Tungsten);
 
     if (noCompress) {
         recv->mCompress = false;

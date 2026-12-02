@@ -138,10 +138,11 @@ If you make use of our work, please consider citing us:
   organization={IEEE}
 }
 
-@article{yang2026efficient,
+@inproceedings{
   title={Efficient Fuzzy PSI under One-Sided Assumptions},
   author={Yang, Xinpeng and Hao, Meng and Jia, Yanxue and Weng, Chenkai and Wen, Yonggang and Zhang, Tianwei},
-  journal={arXiv preprint arXiv:2608.17770},
-  year={2026}
+  booktitle={Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security},
+  year={2026},
+  publisher={ACM}
 }
 ```
