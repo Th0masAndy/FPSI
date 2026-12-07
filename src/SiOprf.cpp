@@ -21,12 +21,12 @@ SiOPRFSender::SiOPRFSender(
     // AltModPrf::KeyType kk;
 
     ole = new CorGenerator();
-    ole->init(socket->fork(), *prng, 0, 1, std::max(u64(1024), oc::roundUpTo(num, 128) << 9), 0);
+    ole->init(socket->fork(), *prng, 0, 1, std::max(u64(1024), oc::roundUpTo(num, 128) << 9), false);
 
     std::vector<oc::block> rk1(AltModPrf::KeySize);
     std::vector<std::array<oc::block, 2>> sk0(AltModPrf::KeySize);
     for (u64 i = 0; i < AltModPrf::KeySize; ++i) {
-        rk1[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value().binary, i));
+        rk1[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value(), i));
         sk0[i][0] = oc::block(i, 0);
         sk0[i][1] = oc::block(i, 1);
     }
@@ -70,14 +70,14 @@ SiOPRFRecver::SiOPRFRecver(
     // AltModPrf::KeyType kk;
 
     ole = new CorGenerator();
-    ole->init(socket->fork(), *prng, 1, 1, std::max(u64(1024), oc::roundUpTo(num, 128) << 9), 0);
+    ole->init(socket->fork(), *prng, 1, 1, std::max(u64(1024), oc::roundUpTo(num, 128) << 9), false);
 
     std::vector<oc::block> rk0(AltModPrf::KeySize);
     std::vector<std::array<oc::block, 2>> sk1(AltModPrf::KeySize);
     for (u64 i = 0; i < AltModPrf::KeySize; ++i) {
         sk1[i][0] = oc::block(i, 0);
         sk1[i][1] = oc::block(i, 1);
-        rk0[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value().binary, i));
+        rk0[i] = oc::block(i, *oc::BitIterator((u8 *)&key_.value(), i));
     }
 
     recver->init(num, *ole, AltModPrfKeyMode::Shared, AltModPrfInputMode::Shared, key_, sk1, rk0);

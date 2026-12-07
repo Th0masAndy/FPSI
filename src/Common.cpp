@@ -59,9 +59,10 @@ void transferElements(
     std::thread sendOT([&] {
         PRNG otPrng(sysRandomSeed());
         SilentOtExtSender send;
-        send.configure(n, 128, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+        send.configure(n, 128);
+        send.mMultType = type;
 
-        coproto::sync_wait(send.genBaseCors({}, otPrng, sock[0]));
+        coproto::sync_wait(send.genSilentBaseOts(otPrng, sock[0]));
 
         std::vector<std::array<block, 2>> messages(n);
 
@@ -86,9 +87,10 @@ void transferElements(
     std::thread recvOT([&] {
         PRNG otPrng(sysRandomSeed());
         SilentOtExtReceiver recv;
-        recv.configure(n, 128, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+        recv.configure(n, 128);
+        recv.mMultType = type;
 
-        coproto::sync_wait(recv.genBaseCors(otPrng, sock[1]));
+        coproto::sync_wait(recv.genSilentBaseOts(otPrng, sock[1]));
 
         std::vector<block> messages(n);
         BitVector choices(choiceBits.data(), choiceBits.size());

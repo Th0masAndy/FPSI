@@ -7,23 +7,17 @@
 
 namespace fpsi {
 
-// Preserve the fixed binary key used by FPSI's benchmark fixtures.
-// A zero ternary offset reproduces the pre-offset PRF construction.
 inline secJoin::AltModPrf::KeyType fixedPrfKey()
 {
-    return {{osuCrypto::block(0, 1), osuCrypto::block(0, 2),
-             osuCrypto::block(0, 3), osuCrypto::block(0, 4)}, {}};
+    return {osuCrypto::block(0, 1), osuCrypto::block(0, 2),
+            osuCrypto::block(0, 3), osuCrypto::block(0, 4)};
 }
 
-// Binary shares combine with XOR; ternary offsets combine modulo three.
 inline secJoin::AltModPrf::KeyType complementaryPrfKeyShare(
     const secJoin::AltModPrf::KeyType& key,
     const secJoin::AltModPrf::KeyType& share)
 {
-    secJoin::AltModPrf::KeyType result{key.binary ^ share.binary, {}};
-    for (std::size_t i = 0; i < result.offset.size(); ++i)
-        result.offset[i] = (key.offset[i] + 3 - share.offset[i]) % 3;
-    return result;
+    return key ^ share;
 }
 
 // FPSI's local PRF adapter. Large evaluations use bounded temporary memory.

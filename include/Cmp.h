@@ -20,8 +20,7 @@ public:
         prng = new PRNG(oc::sysRandomSeed());
         mNum = size;
         mOt = new SilentOtExtSender();
-        mOt->configure(mNum * 4, 2, 1, oc::SilentSecType::SemiHonest,
-            oc::SdNoiseDistribution::Regular, type);
+        mOt->configure(mNum * 4);
     }
 
     ~NcoOTSender()
@@ -44,8 +43,7 @@ public:
         prng = new PRNG(oc::sysRandomSeed());
         mNum = size;
         mOt = new SilentOtExtReceiver();
-        mOt->configure(mNum * 4, 2, 1, oc::SilentSecType::SemiHonest,
-            oc::SdNoiseDistribution::Regular, type);
+        mOt->configure(mNum * 4);
     }
 
     ~NcoOTRecver()

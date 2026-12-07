@@ -24,8 +24,8 @@ From the project root:
 # Executable: ./build/fpsi
 ```
 
-Dependencies are downloaded and built automatically in Release mode.
-AVX-512, VAES and IFMA are enabled automatically when supported by the build machine.
+Dependencies are pinned to the versions used by the September 2, 2026 baseline
+and built automatically in Release mode. AVX-512 IFMA is not required.
 
 To rebuild FPSI after editing its code:
 

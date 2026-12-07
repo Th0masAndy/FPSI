@@ -16,7 +16,8 @@ constexpr u64 kCompressedBytesPerValue = 288;
 MulSender::MulSender(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     send = new osuCrypto::SilentOtExtSender();
-    send->configure(num * 64, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    send->configure(num * 64);
+    send->mMultType = type;
 
     prng = new PRNG(ZeroBlock);
 }
@@ -30,7 +31,7 @@ MulSender::~MulSender()
 void MulSender::mul(std::vector<uint64_t> &in, std::vector<uint64_t> &out)
 {
     auto curr_comm = socket->bytesReceived() + socket->bytesSent();
-    coproto::sync_wait(send->genBaseCors({}, *prng, *socket));
+    coproto::sync_wait(send->genSilentBaseOts(*prng, *socket));
 
     u64 numOts = num * 64;
     std::vector<std::array<block, 2>> messages(numOts);
@@ -63,7 +64,8 @@ void MulSender::mul(std::vector<uint64_t> &in, std::vector<uint64_t> &out)
 MulRecver::MulRecver(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     recv = new osuCrypto::SilentOtExtReceiver();
-    recv->configure(num * 64, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    recv->configure(num * 64);
+    recv->mMultType = type;
 
     prng = new PRNG(OneBlock);
 }
@@ -76,7 +78,7 @@ MulRecver::~MulRecver()
 
 void MulRecver::mul(std::vector<uint64_t> &in, std::vector<uint64_t> &out)
 {
-    coproto::sync_wait(recv->genBaseCors(*prng, *socket));
+    coproto::sync_wait(recv->genSilentBaseOts(*prng, *socket));
 
     u64 numOts = num * 64;
     std::vector<u8> bytes(numOts / 8);

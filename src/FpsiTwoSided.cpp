@@ -347,9 +347,9 @@ void fuzzyPsiL0(const FpsiConfig &config)
         std::vector<block> ID_R(n);
         std::vector<block> ID_S(n);
 
-        AltModPrf RO(AltModPrf::KeyType::sample(prng));
+        AltModPrf RO(prng.get<AltModPrf::KeyType>());
         auto key = RO.getKey();
-        AltModPrf::KeyType k1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType k1 = prng.get<AltModPrf::KeyType>();
         AltModPrf::KeyType k0 = fpsi::complementaryPrfKeyShare(key, k1);
 
         fuzzyMap(fuzzyMapContext, ID_R, ID_S, k0, k1);
@@ -456,9 +456,9 @@ void fuzzyPsiLp(const FpsiConfig &config)
         std::vector<block> ID_R(n);
         std::vector<block> ID_S(n);
 
-        AltModPrf RO(AltModPrf::KeyType::sample(prng));
+        AltModPrf RO(prng.get<AltModPrf::KeyType>());
         auto key = RO.getKey();
-        AltModPrf::KeyType k1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType k1 = prng.get<AltModPrf::KeyType>();
         AltModPrf::KeyType k0 = fpsi::complementaryPrfKeyShare(key, k1);
 
         fuzzyMap(fuzzyMapContext, ID_R, ID_S, k0, k1);
@@ -864,9 +864,9 @@ void fuzzyPsiPrefixL0(const FpsiConfig &config)
         std::vector<block> receiverIds(n);
         std::vector<block> senderIds(n);
 
-        AltModPrf randomOracle(AltModPrf::KeyType::sample(prng));
+        AltModPrf randomOracle(prng.get<AltModPrf::KeyType>());
         auto key = randomOracle.getKey();
-        AltModPrf::KeyType key1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType key1 = prng.get<AltModPrf::KeyType>();
         AltModPrf::KeyType key0 = fpsi::complementaryPrfKeyShare(key, key1);
 
         fuzzyMapPrefix(
@@ -976,9 +976,9 @@ void fuzzyPsiPrefixLp(const FpsiConfig &config)
         std::vector<block> receiverIds(n);
         std::vector<block> senderIds(n);
 
-        AltModPrf randomOracle(AltModPrf::KeyType::sample(prng));
+        AltModPrf randomOracle(prng.get<AltModPrf::KeyType>());
         auto key = randomOracle.getKey();
-        AltModPrf::KeyType key1 = AltModPrf::KeyType::sample(prng);
+        AltModPrf::KeyType key1 = prng.get<AltModPrf::KeyType>();
         AltModPrf::KeyType key0 = fpsi::complementaryPrfKeyShare(key, key1);
 
         fuzzyMapPrefix(

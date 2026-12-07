@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(secureJoin VERSION 1.1.0 LANGUAGES CXX)
+project(secureJoin VERSION 0.1.0 LANGUAGES CXX)
 
 # Keep the adaptation in FPSI: use the upstream library's source list and
 # config template without invoking its frontend, tests, or broken install rules.
@@ -13,7 +13,7 @@ set(LIBOTE_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/libOTe")
 file(MAKE_DIRECTORY "${LIBOTE_BUILD_DIR}" "${OC_THIRDPARTY_CLONE_DIR}")
 FetchContent_Declare(fpsi_libote
     GIT_REPOSITORY https://github.com/osu-crypto/libOTe.git
-    GIT_TAG 1acd63e345d638aaebfabff0885dc269c8733873
+    GIT_TAG d21bc4d7aae941e276b92615252fd1760c902890
     GIT_SUBMODULES cryptoTools
     BINARY_DIR "${LIBOTE_BUILD_DIR}")
 FetchContent_MakeAvailable(fpsi_libote)

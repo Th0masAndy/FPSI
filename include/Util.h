@@ -425,4 +425,5 @@ inline PointSet neigh(std::span<const u64> point, u64 delta)
     return neighbors;
 }
 
-const osuCrypto::MultType type = osuCrypto::MultType::Spin;
+// Arithmetic, selection and result OTs retain the original FPSI code.
+const osuCrypto::MultType type = osuCrypto::MultType::Tungsten;

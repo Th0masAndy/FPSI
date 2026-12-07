@@ -20,45 +20,6 @@
 #include "Cmp.h"
 #include "Util.h"
 
-namespace {
-
-Proto runGmw(volePSI::Gmw &gmw, Socket &chl)
-{
-    if (gmw.mNumOts != 0) {
-        // Match Gmw::run's existing batch size and worker count.
-        constexpr u64 batchSize = 1ULL << 20;
-        constexpr u64 numThreads = 2;
-        auto &triples = gmw.mSilent;
-        triples.init(gmw.mNumOts, batchSize, numThreads,
-            gmw.mIdx ? Mode::Receiver : Mode::Sender, gmw.mPrng.get());
-
-        // Configure the selected code before deriving any base correlations.
-        for (auto &ot : triples.mSenderOT) {
-            ot.configure(triples.mNumPer, 2, numThreads,
-                oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
-        }
-        for (auto &ot : triples.mRecverOT) {
-            ot.configure(triples.mNumPer, 2, numThreads,
-                oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
-        }
-        co_await triples.generateBaseOts(gmw.mIdx, gmw.mPrng, chl);
-        co_await triples.expand(chl);
-
-        // Preserve GMW's party-dependent A, B, C, D share layout.
-        const u64 mid = gmw.mNumOts / 128 / 2;
-        if (gmw.mIdx) {
-            gmw.setTriples(triples.mMult.subspan(0, mid), triples.mAdd.subspan(0, mid),
-                triples.mMult.subspan(mid), triples.mAdd.subspan(mid));
-        } else {
-            gmw.setTriples(triples.mMult.subspan(mid), triples.mAdd.subspan(mid),
-                triples.mMult.subspan(0, mid), triples.mAdd.subspan(0, mid));
-        }
-    }
-    co_await gmw.run(chl);
-}
-
-} // namespace
-
 void ssPEQT(u32 idx, std::vector<block> &input, BitVector &out, Socket &chl, u32 numThreads)
 {
     u32 numBins = input.size();
@@ -84,10 +45,7 @@ void ssPEQT(u32 idx, std::vector<block> &input, BitVector &out, Socket &chl, u32
         cmp.implSetInput(0, mLabel, mLabel.cols());
     }
 
-    if (LOG && idx == 0) {
-        std::cout << "GMW code: " << type << '\n';
-    }
-    coproto::sync_wait(runGmw(cmp, chl));
+    coproto::sync_wait(cmp.run(chl));
 
     oc::Matrix<u8> mOut;
     mOut.resize(numBins, 1);
@@ -104,10 +62,12 @@ void ssPEQT(u32 idx, std::vector<block> &input, BitVector &out, Socket &chl, u32
 MuxSender::MuxSender(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     sender = new osuCrypto::SilentOtExtSender();
-    sender->configure(num, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    sender->configure(num);
+    sender->mMultType = type;
 
     recver = new osuCrypto::SilentOtExtReceiver();
-    recver->configure(num, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    recver->configure(num);
+    recver->mMultType = type;
 
     prng = new PRNG(ZeroBlock);
 }
@@ -126,8 +86,8 @@ BitVector MuxSender::Mux(std::vector<block> &u0, std::vector<block> &v0, std::ve
     BitVector b0(num);
     ssPEQT(1, u0, b0, *socket, 1);
 
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
 
     std::vector<std::array<block, 2>> messages(num);
     coproto::sync_wait(sender->send(messages, *prng, *socket));
@@ -203,8 +163,8 @@ BitVector MuxSender::CmpRand(std::vector<u64> &u0, std::vector<block> &v0, std::
             & 1;
     }
 
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
 
     std::vector<std::array<block, 2>> messages(num);
     coproto::sync_wait(sender->send(messages, *prng, *socket));
@@ -337,8 +297,8 @@ BitVector MuxSender::Mux(std::vector<block> &u0, std::vector<u64> &v0, std::vect
     BitVector b0(num);
     ssPEQT(1, u0, b0, *socket, 1);
 
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
 
     std::vector<std::array<block, 2>> messages(num);
     coproto::sync_wait(sender->send(messages, *prng, *socket));
@@ -399,10 +359,12 @@ void MuxSender::EqSel(std::vector<block> &u0, std::vector<u64> &v0, std::vector<
 MuxRecver::MuxRecver(uint64_t num_, coproto::Socket *socket_) : num(num_), socket(socket_)
 {
     sender = new osuCrypto::SilentOtExtSender();
-    sender->configure(num, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    sender->configure(num);
+    sender->mMultType = type;
 
     recver = new osuCrypto::SilentOtExtReceiver();
-    recver->configure(num, 2, 1, oc::SilentSecType::SemiHonest, oc::SdNoiseDistribution::Regular, type);
+    recver->configure(num);
+    recver->mMultType = type;
 
     prng = new PRNG(OneBlock);
 }
@@ -419,8 +381,8 @@ BitVector MuxRecver::Mux(std::vector<block> &u1, std::vector<block> &v1, std::ve
     BitVector b1(num);
     ssPEQT(0, u1, b1, *socket, 1);
 
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
 
     coproto::sync_wait(recver->receive(b1, res1, *prng, *socket));
 
@@ -483,8 +445,8 @@ BitVector MuxRecver::CmpRand(std::vector<u64> &u1, std::vector<block> &v1, std::
         b1[i] = (res[i] ^ res[num + i]) & 1;
     }
 
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
 
     coproto::sync_wait(recver->receive(b1, res1, *prng, *socket));
 
@@ -606,8 +568,8 @@ BitVector MuxRecver::Mux(std::vector<block> &u1, std::vector<u64> &v1, std::vect
     BitVector b1(num);
     ssPEQT(0, u1, b1, *socket, 1);
 
-    coproto::sync_wait(recver->genBaseCors(*prng, *socket));
-    coproto::sync_wait(sender->genBaseCors({}, *prng, *socket));
+    coproto::sync_wait(recver->genSilentBaseOts(*prng, *socket));
+    coproto::sync_wait(sender->genSilentBaseOts(*prng, *socket));
 
     std::vector<block> message(num);
     coproto::sync_wait(recver->receive(b1, message, *prng, *socket));

@@ -8,11 +8,11 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-set(FPSI_DEPENDENCY_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/install"
-    CACHE PATH "Prefix containing matching current libOTe, secureJoin and volePSI builds")
+set(FPSI_DEPENDENCY_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/sep02/install"
+    CACHE PATH "Prefix containing matching September 2 libOTe, secureJoin and volePSI builds")
 list(PREPEND CMAKE_PREFIX_PATH "${FPSI_DEPENDENCY_PREFIX}")
 
-find_package(libOTe CONFIG REQUIRED COMPONENTS silentot silent_vole circuits spin boost)
+find_package(libOTe CONFIG REQUIRED COMPONENTS silentot silent_vole circuits boost)
 find_package(secureJoin CONFIG REQUIRED)
 find_package(volePSI CONFIG REQUIRED)
 find_package(blake3 CONFIG REQUIRED)
