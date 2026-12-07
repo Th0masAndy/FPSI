@@ -25,8 +25,8 @@ void fuzzyPsiPrefixL0(const FpsiConfig &config);
 void fuzzyPsiPrefixLp(const FpsiConfig &config);
 
 // Cell-offset ssFMat followed by element transfer or cardinality.
-void fuzzyPsiOffset(const FpsiConfig &config);
-void fuzzyPsiOffsetCardinality(const FpsiConfig &config);
+void fuzzyPsiOffset(const FpsiConfig &config, bool senderSided = false);
+void fuzzyPsiOffsetCardinality(const FpsiConfig &config, bool senderSided = false);
 
 // Sender-private FPSI: reveal matching receiver indices.
-void fuzzyPsiSp(const FpsiConfig &config);
+void fuzzyPsiSp(const FpsiConfig &config, bool senderSided = false);

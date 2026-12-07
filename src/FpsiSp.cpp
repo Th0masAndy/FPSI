@@ -76,6 +76,7 @@ SpSender::SpSender(const SsFmatCandidates &candidates)
         || count > static_cast<u64>(std::numeric_limits<int32_t>::max())) {
         throw std::invalid_argument("SP requires a non-empty candidate table within INT32_MAX");
     }
+    mCandidateCount = count;
     mSameCell.resize(count);
     mTags.resize(count);
     std::unordered_set<std::span<const u64>, PointHash, PointEqual> groups;
@@ -90,12 +91,25 @@ SpSender::SpSender(const SsFmatCandidates &candidates)
     }
 }
 
-SpReceiver::SpReceiver(const FpsiConfig &config, const PointSet &recvSet)
+SpSender::SpSender(const FpsiConfig &config)
+    : mCandidateCount(OffsetFilter(config).candidateCount()),
+      mGroupSize(u64(1) << config.dimension)
+{
+    if (!config.n || mCandidateCount > static_cast<u64>(std::numeric_limits<int32_t>::max())) {
+        throw std::invalid_argument("SP requires a non-empty candidate table within INT32_MAX");
+    }
+}
+
+SpReceiver::SpReceiver(const FpsiConfig &config, const PointSet &recvSet, bool senderSided)
     : mCandidateCount(OffsetFilter(config).candidateCount())
 {
     if (!config.n || recvSet.size() != config.n || recvSet.dim() != config.dimension
         || mCandidateCount > static_cast<u64>(std::numeric_limits<int32_t>::max())) {
         throw std::invalid_argument("SP receiver input shape or candidate count is invalid");
+    }
+    if (senderSided) {
+        mGroupSize = u64(1) << config.dimension;
+        return;
     }
     mTags.resize(config.n);
     for (u64 i = 0; i < config.n; ++i) mTags[i] = candidateTag(cell(recvSet[i], 2 * u64(config.delta)));
@@ -103,7 +117,13 @@ SpReceiver::SpReceiver(const FpsiConfig &config, const PointSet &recvSet)
 
 void SpSender::run(const BitVector &matchShares, coproto::Socket &socket) const
 {
-    if (matchShares.size() != mSameCell.size()) throw std::invalid_argument("SP sender share size mismatch");
+    if (matchShares.size() != mCandidateCount) throw std::invalid_argument("SP sender share size mismatch");
+    if (mGroupSize) {
+        BitVector pointShares;
+        orGroups(1, matchShares, mGroupSize, pointShares, socket);
+        coproto::sync_wait(socket.send(pointShares));
+        return;
+    }
     BitVector grouped, shuffled;
     groupedOr(1, matchShares, mSameCell, grouped, socket);
     std::vector<u32> permutation;
@@ -117,6 +137,16 @@ void SpReceiver::run(const BitVector &matchShares, std::vector<u64> &matches,
     coproto::Socket &socket) const
 {
     if (matchShares.size() != mCandidateCount) throw std::invalid_argument("SP receiver share size mismatch");
+    if (mGroupSize) {
+        BitVector pointShares, remote(mCandidateCount / mGroupSize);
+        orGroups(0, matchShares, mGroupSize, pointShares, socket);
+        coproto::sync_wait(socket.recv(remote));
+        matches.clear();
+        for (u64 i = 0; i < pointShares.size(); ++i) {
+            if (bool(pointShares[i]) ^ bool(remote[i])) matches.push_back(i);
+        }
+        return;
+    }
     BitVector same(mCandidateCount), grouped, shuffled;
     groupedOr(0, matchShares, same, grouped, socket);
     std::vector<u32> unused;
@@ -131,7 +161,7 @@ void SpReceiver::run(const BitVector &matchShares, std::vector<u64> &matches,
 
 } // namespace fpsi
 
-void fuzzyPsiSp(const FpsiConfig &config)
+void fuzzyPsiSp(const FpsiConfig &config, bool senderSided)
 {
     using namespace oc;
     fpsi::OffsetFilter layout(config);
@@ -143,7 +173,7 @@ void fuzzyPsiSp(const FpsiConfig &config)
     auto data = generateFpsiTestCase(config, prng);
     // Exercise several senders matching the same receiver without changing
     // the expected distinct receiver output.
-    if (config.intersectionSize && config.intersectionSize < config.n) {
+    if (!senderSided && config.intersectionSize && config.intersectionSize < config.n) {
         std::vector<u8> planted(config.n, 0);
         for (auto i : data.expectedOutputIndices) planted[i] = 1;
         const u64 extra = std::find(planted.begin(), planted.end(), u8(0)) - planted.begin();
@@ -152,14 +182,16 @@ void fuzzyPsiSp(const FpsiConfig &config)
     }
     auto expected = data.receiverMatchIndices;
     std::sort(expected.begin(), expected.end());
-    auto candidates = fpsi::makeSsFmatCandidates(config, data.sendSet);
+    const auto &candidateSet = senderSided ? data.recvSet : data.sendSet;
+    const auto &uniqueSet = senderSided ? data.sendSet : data.recvSet;
+    auto candidates = fpsi::makeSsFmatCandidates(config, candidateSet);
     const auto groupStart = std::chrono::steady_clock::now();
-    fpsi::groupSsFmatCandidates(candidates);
+    if (!senderSided) fpsi::groupSsFmatCandidates(candidates);
     const double groupSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - groupStart).count();
-    fpsi::SpSender spSender(candidates);
-    fpsi::SpReceiver spReceiver(config, data.recvSet);
-    fpsi::SsFmatSender sender(config, data.sendSet, std::move(candidates));
-    fpsi::SsFmatReceiver receiver(config, data.recvSet);
+    auto spSender = senderSided ? fpsi::SpSender(config) : fpsi::SpSender(candidates);
+    fpsi::SpReceiver spReceiver(config, data.recvSet, senderSided);
+    fpsi::SsFmatSender candidateParty(config, candidateSet, std::move(candidates));
+    fpsi::SsFmatReceiver uniqueParty(config, uniqueSet);
     auto sockets = coproto::AsioSocket::makePair();
     auto runPair = [&](auto receiverFn, auto senderFn) {
         std::exception_ptr errors[2];
@@ -180,8 +212,13 @@ void fuzzyPsiSp(const FpsiConfig &config)
         BitVector senderShares, receiverShares;
         const auto matchStart = std::chrono::steady_clock::now();
         const auto bytesStart = sockets[0].bytesSent() + sockets[0].bytesReceived();
-        runPair([&] { receiver.run(receiverShares, sockets[0]); },
-            [&] { sender.run(senderShares, sockets[1]); });
+        runPair([&] {
+            if (senderSided) candidateParty.run(receiverShares, sockets[0]);
+            else uniqueParty.run(receiverShares, sockets[0]);
+        }, [&] {
+            if (senderSided) uniqueParty.run(senderShares, sockets[1]);
+            else candidateParty.run(senderShares, sockets[1]);
+        });
         matchingSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - matchStart).count();
         matchingBytes += sockets[0].bytesSent() + sockets[0].bytesReceived() - bytesStart;
         std::vector<u64> matches;
@@ -193,11 +230,11 @@ void fuzzyPsiSp(const FpsiConfig &config)
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() / config.trials;
     const double bytes = double(sockets[0].bytesSent() + sockets[0].bytesReceived()) / config.trials;
     if (config.verbose) {
-        std::cout << "SP local candidate grouping: " << groupSeconds << " s (before protocol)" << std::endl;
+        if (!senderSided) std::cout << "SP local candidate grouping: " << groupSeconds << " s (before protocol)" << std::endl;
         std::cout << "ssFMat candidates: " << layout.candidateCount()
                   << ", comm: " << matchingBytes / 1048576.0 / config.trials
                   << " MB, time: " << matchingSeconds / config.trials << " s" << std::endl;
     }
-    printFpsiResult("sp", "recv", "uniqueCell", config.metric, config.dimension,
+    printFpsiResult("sp", senderSided ? "send" : "recv", "uniqueCell", config.metric, config.dimension,
         config.delta, config.n, bytes / 1048576.0, seconds);
 }

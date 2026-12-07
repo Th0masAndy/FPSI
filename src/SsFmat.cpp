@@ -174,7 +174,7 @@ SsFmatReceiver::SsFmatReceiver(const FpsiConfig &config, const PointSet &recvSet
     });
     for (u64 i = 1; i < config.n; ++i) {
         if (std::equal(ids[order[i - 1]].begin(), ids[order[i - 1]].end(), ids[order[i]].begin())) {
-            throw std::invalid_argument("ssFMat requires at most one receiver point per cell");
+            throw std::invalid_argument("ssFMat unique-cell party requires at most one point per cell");
         }
     }
     mKeys.reserve(config.n * blocks);
@@ -188,7 +188,8 @@ SsFmatReceiver::SsFmatReceiver(const FpsiConfig &config, const PointSet &recvSet
     }
 }
 
-void SsFmatSender::run(BitVector &matchShares, coproto::Socket &socket)
+void SsFmatSender::run(BitVector &matchShares, coproto::Socket &socket,
+    std::vector<block> *offsetShares)
 {
     std::vector<block> payload(mQueryKeys.size()), tags, offsets;
     SoOPPRFRecver opprf(mQueryKeys.size(), mNumKeyValues, 1, false, &socket);
@@ -197,9 +198,11 @@ void SsFmatSender::run(BitVector &matchShares, coproto::Socket &socket)
     BitVector validity;
     ssPEQT(1, tags, validity, socket, 1);
     mFilter.run(1, validity, offsets, mThresholds, mFlip, matchShares, socket);
+    if (offsetShares) *offsetShares = std::move(offsets);
 }
 
-void SsFmatReceiver::run(BitVector &matchShares, coproto::Socket &socket)
+void SsFmatReceiver::run(BitVector &matchShares, coproto::Socket &socket,
+    std::vector<block> *offsetShares)
 {
     std::vector<block> payload(mQueryCount), tags, offsets;
     SoOPPRFSender opprf(mQueryCount, mKeys.size(), 1, false, &socket);
@@ -208,6 +211,7 @@ void SsFmatReceiver::run(BitVector &matchShares, coproto::Socket &socket)
     BitVector validity;
     ssPEQT(0, tags, validity, socket, 1);
     mFilter.run(0, validity, offsets, {}, {}, matchShares, socket);
+    if (offsetShares) *offsetShares = std::move(offsets);
 }
 
 } // namespace fpsi

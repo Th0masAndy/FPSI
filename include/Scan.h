@@ -6,6 +6,13 @@
 
 namespace fpsi {
 
+// OR consecutive groups of a public, fixed size using a balanced GMW tree.
+// Input and output are XOR shares; no match bits are opened. All groups are
+// evaluated in one batch. Used by receiver-sided CA and sender-sided SP.
+void orGroups(oc::u32 partyIdx, const oc::BitVector &inputShare,
+    oc::u64 groupSize, oc::BitVector &outputShare, coproto::Socket &socket,
+    oc::u32 numThreads = 1);
+
 // Private grouped OR for the grouped candidate table.
 //
 // matchShare is an XOR share of the candidate-wise fuzzy-membership bits.

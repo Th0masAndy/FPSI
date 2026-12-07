@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <bit>
 #include <bitset>
 #include <blake3.h>
 #include <cmath>
@@ -176,19 +177,20 @@ inline std::vector<block> getIntervalPrefix(u64 start, u64 end, int shift = 0)
         return { block(0, start) };
     }
 
-    u64 interval_len = end - start + 1; // interval length
-    u64 bit_width = static_cast<u64>(std::log2(interval_len)) + 1;
-    u64 aligned_start = start;
-
-    // step 1
-    // find aligned_start >= start, s.t. 2^(bit_width-1) | aligned_start
-    while (aligned_start <= end && (aligned_start & ((u64 { 1 } << (bit_width - 1)) - 1))) {
-        aligned_start++;
+    const u64 interval_len = end - start + 1; // interval length
+    if (interval_len == 0) {
+        throw std::runtime_error("decompose improve: interval length exceeds uint64");
     }
+    const u64 bit_width = std::bit_width(interval_len);
 
-    if (aligned_start > end) {
+    // Find the first multiple of 2^(bit_width-1) at or after start.
+    // Unsigned subtraction computes the distance modulo the alignment.
+    const u64 mask = (u64 { 1 } << (bit_width - 1)) - 1;
+    const u64 gap = (u64 { 0 } - start) & mask;
+    if (gap > end - start) {
         throw std::runtime_error("decompose improve: can't find aligned_start");
     }
+    const u64 aligned_start = start + gap;
 
     // step 2
     // right_len = end - aligned_start + 1; left_len = aligned_start - start

@@ -5,8 +5,10 @@
 
 namespace fpsi {
 
-// Sender-local metadata; it is never sent to the receiver. The default order
-// is senderIndex * 2^dimension + neighboringCellIndex. A caller may reorder
+// Candidate-owner metadata; it is never sent to the unique-cell party. The
+// senderIndices refer to the candidate owner's points (the receiver when
+// roles are reversed). Default order is pointIndex * 2^dimension + neighbor.
+// A caller may reorder
 // both arrays together (e.g. by cell for SP) before constructing the sender.
 struct SsFmatCandidates {
     PointSet cells;
@@ -25,10 +27,15 @@ void groupSsFmatCandidates(SsFmatCandidates &candidates);
 // a receiver point within delta of its sender point. Receiver cells must be
 // unique. No candidate match bits are opened here. Each party uses only its
 // own point set; both parties agree on config and use one socket endpoint.
+// These class names describe receiver-sided roles. For sender-sided unique
+// cells, the actual receiver uses SsFmatSender and the actual sender uses
+// SsFmatReceiver. Optional offsetShares retain the packed XOR shares of the
+// unique-cell point's offsets for subsequent conditional element transfer.
 class SsFmatSender {
 public:
     SsFmatSender(const FpsiConfig &config, const PointSet &sendSet, SsFmatCandidates candidates);
-    void run(oc::BitVector &matchShares, coproto::Socket &socket);
+    void run(oc::BitVector &matchShares, coproto::Socket &socket,
+        std::vector<oc::block> *offsetShares = nullptr);
     const SsFmatCandidates &candidates() const { return mCandidates; }
 
 private:
@@ -44,7 +51,8 @@ private:
 class SsFmatReceiver {
 public:
     SsFmatReceiver(const FpsiConfig &config, const PointSet &recvSet);
-    void run(oc::BitVector &matchShares, coproto::Socket &socket);
+    void run(oc::BitVector &matchShares, coproto::Socket &socket,
+        std::vector<oc::block> *offsetShares = nullptr);
 
 private:
     OffsetFilter mFilter;

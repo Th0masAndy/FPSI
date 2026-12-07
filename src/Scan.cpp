@@ -1,12 +1,73 @@
 #include "Scan.h"
 #include "BatchedRot.h"
 #include <algorithm>
+#include <cryptoTools/Circuit/BetaLibrary.h>
+#include <cryptoTools/Common/Matrix.h>
 #include <cryptoTools/Crypto/PRNG.h>
+#include <limits>
 #include <stdexcept>
 #include <tuple>
 #include <vector>
+#include <volePSI/GMW/Gmw.h>
 
 namespace fpsi {
+
+void orGroups(oc::u32 partyIdx, const oc::BitVector &inputShare,
+    oc::u64 groupSize, oc::BitVector &outputShare, coproto::Socket &socket,
+    oc::u32 numThreads)
+{
+    using namespace oc;
+    if (partyIdx > 1 || !groupSize || inputShare.size() % groupSize || !numThreads) {
+        throw std::invalid_argument("fixed-group OR requires a valid party, group size and thread count");
+    }
+    if (inputShare.size() == 0 || groupSize == 1) {
+        outputShare = inputShare;
+        return;
+    }
+    const u64 count = inputShare.size() / groupSize;
+    if (groupSize > std::numeric_limits<u32>::max() / 2
+        || count > std::numeric_limits<u32>::max()) {
+        throw std::length_error("fixed-group OR exceeds the GMW circuit or row limit");
+    }
+    Matrix<u8> input(count, (groupSize + 7) / 8, AllocType::Zeroed);
+    for (u64 i = 0; i < count; ++i) {
+        for (u64 z = 0; z < groupSize; ++z) {
+            input(i, z / 8) |= u8(inputShare[i * groupSize + z]) << (z % 8);
+        }
+    }
+    BetaCircuit circuit;
+    BetaBundle wires(groupSize), output(1);
+    circuit.addInputBundle(wires);
+    circuit.addOutputBundle(output);
+    std::vector<BetaWire> level(wires.begin(), wires.end());
+    while (level.size() > 1) {
+        std::vector<BetaWire> next;
+        next.reserve((level.size() + 1) / 2);
+        for (u64 i = 0; i < level.size(); i += 2) {
+            if (i + 1 == level.size()) {
+                next.push_back(level[i]);
+            } else {
+                BetaWire wire;
+                circuit.addTempWire(wire);
+                circuit.addGate(level[i], level[i + 1], GateType::Or, wire);
+                next.push_back(wire);
+            }
+        }
+        level = std::move(next);
+    }
+    circuit.addCopy(level.front(), output.front());
+    circuit.levelByAndDepth();
+    PRNG prng(sysRandomSeed());
+    volePSI::Gmw gmw;
+    gmw.init(count, circuit, numThreads, partyIdx, prng.get());
+    gmw.setInput(0, input);
+    coproto::sync_wait(gmw.run(socket));
+    Matrix<u8> result(count, 1);
+    gmw.getOutput(0, result);
+    outputShare.resize(count);
+    for (u64 i = 0; i < count; ++i) outputShare[i] = result(i, 0) & 1;
+}
+
 namespace {
 
     using oc::BitVector;

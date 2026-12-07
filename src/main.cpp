@@ -137,20 +137,20 @@ int runCommandLine(int argc, char **argv)
         throw std::invalid_argument("-sp and -ca select different outputs and cannot be combined");
     }
     if (sp) {
-        if (type != 0 || assumption != 0 || prefix || sender) {
-            throw std::invalid_argument("-sp supports receiver-sided unique-cell FPSI: -type 0 -assumption 0, without -prefix or -sender");
+        if (type != 0 || assumption != 0 || prefix) {
+            throw std::invalid_argument("-sp supports unique-cell FPSI: -type 0 -assumption 0, without -prefix");
         }
-        fuzzyPsiSp(config);
+        fuzzyPsiSp(config, sender);
         return 0;
     }
     if (cardinality && !offset) {
         throw std::invalid_argument("-ca currently requires -offset");
     }
     if (offset) {
-        if (type != 0 || assumption != 0 || prefix || sender) {
-            throw std::invalid_argument("-offset supports receiver-sided unique-cell FPSI: -type 0 -assumption 0, without -prefix or -sender");
+        if (type != 0 || assumption != 0 || prefix) {
+            throw std::invalid_argument("-offset supports unique-cell FPSI: -type 0 -assumption 0, without -prefix");
         }
-        cardinality ? fuzzyPsiOffsetCardinality(config) : fuzzyPsiOffset(config);
+        cardinality ? fuzzyPsiOffsetCardinality(config, sender) : fuzzyPsiOffset(config, sender);
         return 0;
     }
 
