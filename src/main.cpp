@@ -1,5 +1,7 @@
 #include <coproto/Socket/AsioSocket.h>
 #include <iostream>
+#include <exception>
+#include <stdexcept>
 #include <string_view>
 #include "B2a.h"
 #include "Cmp.h"
@@ -20,6 +22,9 @@ void printHelp(const char *program)
         << "  -p <0|1|2>         metric: 0 = linf (default), 1 = l1, 2 = l2\n"
         << "  -assumption <0|1>  one-sided assumption: 0 = unique cell (default), 1 = unique block\n"
         << "  -prefix            enable prefix optimization; delta must be a power of two\n"
+        << "  -offset            cell-offset ssFMat (receiver-sided unique cell, p = 0/1/2)\n"
+        << "  -ca                with -offset, output only the distinct sender match count\n"
+        << "  -sp                sender-private FPSI via cell-offset ssFMat (p = 0/1/2)\n"
         << "  -sender            use the sender-sided one-sided protocol\n"
         << "  -n <integer>       input set size\n"
         << "  -nn <integer>      log2 input set size (default: 10)\n"
@@ -100,7 +105,7 @@ void runTwoSided(const FpsiConfig &config, bool prefix)
 
 } // namespace
 
-int main(int argc, char **argv)
+int runCommandLine(int argc, char **argv)
 {
     if (helpRequested(argc, argv)) {
         printHelp(argv[0]);
@@ -120,7 +125,34 @@ int main(int argc, char **argv)
     const int assumption = cmd.getOr("assumption", 0);
     const bool prefix = cmd.isSet("prefix");
     const bool sender = cmd.isSet("sender");
+    const bool offset = cmd.isSet("offset");
+    const bool cardinality = cmd.isSet("ca");
+    const bool sp = cmd.isSet("sp");
     LOG = config.verbose;
+
+    if (cmd.isSet("2pc") || cmd.isSet("2PC") || cmd.isSet("CA")) {
+        throw std::invalid_argument("use -offset instead of -2pc and -ca instead of -CA");
+    }
+    if (sp && cardinality) {
+        throw std::invalid_argument("-sp and -ca select different outputs and cannot be combined");
+    }
+    if (sp) {
+        if (type != 0 || assumption != 0 || prefix || sender) {
+            throw std::invalid_argument("-sp supports receiver-sided unique-cell FPSI: -type 0 -assumption 0, without -prefix or -sender");
+        }
+        fuzzyPsiSp(config);
+        return 0;
+    }
+    if (cardinality && !offset) {
+        throw std::invalid_argument("-ca currently requires -offset");
+    }
+    if (offset) {
+        if (type != 0 || assumption != 0 || prefix || sender) {
+            throw std::invalid_argument("-offset supports receiver-sided unique-cell FPSI: -type 0 -assumption 0, without -prefix or -sender");
+        }
+        cardinality ? fuzzyPsiOffsetCardinality(config) : fuzzyPsiOffset(config);
+        return 0;
+    }
 
     if (prefix && !isPowerOfTwo(config.delta)) {
         std::cerr << "error: '-delta' must be a power of two when '-prefix' is enabled\n";
@@ -144,4 +176,14 @@ int main(int argc, char **argv)
     }
 
     return 0;
+}
+
+int main(int argc, char **argv)
+{
+    try {
+        return runCommandLine(argc, argv);
+    } catch (const std::exception &error) {
+        std::cerr << "error: " << error.what() << '\n';
+        return 2;
+    }
 }

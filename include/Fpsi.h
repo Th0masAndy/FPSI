@@ -23,3 +23,10 @@ void fuzzyPsiL0(const FpsiConfig &config);
 void fuzzyPsiLp(const FpsiConfig &config);
 void fuzzyPsiPrefixL0(const FpsiConfig &config);
 void fuzzyPsiPrefixLp(const FpsiConfig &config);
+
+// Cell-offset ssFMat followed by element transfer or cardinality.
+void fuzzyPsiOffset(const FpsiConfig &config);
+void fuzzyPsiOffsetCardinality(const FpsiConfig &config);
+
+// Sender-private FPSI: reveal matching receiver indices.
+void fuzzyPsiSp(const FpsiConfig &config);

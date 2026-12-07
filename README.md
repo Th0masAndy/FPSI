@@ -54,6 +54,9 @@ Show all options:
 | `-p` | Distance metric | `0`: $L_\infty$ (default), `1`: $L_1$, `2`: $L_2$ |
 | `-assumption` | One-sided assumption | `0`: unique cell (default), `1`: unique block |
 | `-prefix` | Prefix optimization | flag; when enabled, `delta` must be a power of two |
+| `-offset` | Cell-offset ssFMat | receiver-sided unique cell; supports all three metrics |
+| `-ca` | Cardinality only | requires `-offset`; counts each matching sender element once |
+| `-sp` | Sender privacy | cell-offset ssFMat; receiver-sided unique cell; supports all three metrics |
 | `-sender` | One-sided protocol direction | flag; use the sender-sided protocol |
 | `-n` | Input set size per party | integer; takes precedence over `-nn` |
 | `-nn` | log2 of input set size | `n = 2^nn`; default `10` (1,024 points per party) |
@@ -66,6 +69,14 @@ Show all options:
 
 `-sender` applies to `-type 0 -assumption 0`. Combining `-sender` with
 `-prefix` supports only `-p 0`.
+
+`-offset` applies to `-type 0 -assumption 0` and cannot be combined with
+`-prefix` or `-sender`. Its ssFMat (secret-shared Fuzzy Matching) stage outputs
+candidate matching bits as XOR shares. Standard FPSI then transfers matching
+sender elements; `-ca` combines candidates privately and reveals only their
+distinct sender count. `-sp` instead reveals which receiver elements have a
+fuzzy match, without revealing matching sender elements. It uses cell-offset
+ssFMat automatically and cannot be combined with `-ca`, `-prefix` or `-sender`.
 
 ## Usage Examples
 
@@ -85,6 +96,19 @@ Enable prefix optimization:
 
 ```bash
 ./build/fpsi -type 0 -p 0 -nn 8 -d 2 -delta 16 -inter 8 -prefix -v 1
+```
+
+Run cell-offset FPSI, or output only its cardinality:
+
+```bash
+./build/fpsi -offset -p 2 -nn 8 -d 2 -delta 16 -inter 8
+./build/fpsi -offset -ca -p 2 -nn 8 -d 2 -delta 16 -inter 8
+```
+
+Run FPSI with sender privacy:
+
+```bash
+./build/fpsi -sp -p 2 -nn 8 -d 2 -delta 16 -inter 8
 ```
 
 ------------------------------------------------------------------------

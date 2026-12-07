@@ -23,7 +23,8 @@ void transferElements(
     const PointSet &set,
     std::vector<oc::u8> &choiceBits,
     std::vector<std::vector<oc::block>> &matches,
-    std::array<coproto::AsioSocket, 2> &sock);
+    std::array<coproto::AsioSocket, 2> &sock,
+    bool roleInverse = false);
 
 std::vector<oc::u64> sampleUniqueIndices(oc::u64 n, oc::u64 count, oc::PRNG &prng);
 

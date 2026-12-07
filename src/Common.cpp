@@ -50,9 +50,14 @@ void recvBlocks(coproto::Socket &socket, std::vector<block> &blocks)
 }
 
 void transferElements(
-    const PointSet &set, std::vector<u8> &choiceBits, std::vector<std::vector<block>> &matches, std::array<coproto::AsioSocket, 2> &sock)
+    const PointSet &set, std::vector<u8> &choiceBits, std::vector<std::vector<block>> &matches, std::array<coproto::AsioSocket, 2> &sock, bool roleInverse)
 {
     const u64 n = set.size();
+    if (choiceBits.size() != n) {
+        throw std::invalid_argument("element transfer choice count mismatch");
+    }
+    const u64 sendSocket = roleInverse ? 1 : 0;
+    const u64 recvSocket = roleInverse ? 0 : 1;
     const u64 d = set.dim();
     const u64 packedDimension = (d + 1) / 2;
 
@@ -62,11 +67,11 @@ void transferElements(
         send.configure(n, 128);
         send.mMultType = type;
 
-        coproto::sync_wait(send.genSilentBaseOts(otPrng, sock[0]));
+        coproto::sync_wait(send.genSilentBaseOts(otPrng, sock[sendSocket]));
 
         std::vector<std::array<block, 2>> messages(n);
 
-        coproto::sync_wait(send.send(messages, otPrng, sock[0]));
+        coproto::sync_wait(send.send(messages, otPrng, sock[sendSocket]));
 
         // Only choice 1 receives an element. One ciphertext per pair of
         // coordinates is sufficient; the previous even-index blocks were
@@ -81,7 +86,7 @@ void transferElements(
                 ciphertexts[i * packedDimension + j] = block(first, second) ^ payloadPrng.get<block>();
             }
         }
-        coproto::sync_wait(sock[0].send(ciphertexts));
+        coproto::sync_wait(sock[sendSocket].send(ciphertexts));
     });
 
     std::thread recvOT([&] {
@@ -90,15 +95,19 @@ void transferElements(
         recv.configure(n, 128);
         recv.mMultType = type;
 
-        coproto::sync_wait(recv.genSilentBaseOts(otPrng, sock[1]));
+        coproto::sync_wait(recv.genSilentBaseOts(otPrng, sock[recvSocket]));
 
         std::vector<block> messages(n);
-        BitVector choices(choiceBits.data(), choiceBits.size());
+        // choiceBits stores one bit per byte, not a packed bit string.
+        BitVector choices(n);
+        for (u64 i = 0; i < n; ++i) {
+            choices[i] = choiceBits[i] != 0;
+        }
 
-        coproto::sync_wait(recv.receive(choices, messages, otPrng, sock[1]));
+        coproto::sync_wait(recv.receive(choices, messages, otPrng, sock[recvSocket]));
 
         std::vector<block> ciphertexts(n * packedDimension);
-        coproto::sync_wait(sock[1].recv(ciphertexts));
+        coproto::sync_wait(sock[recvSocket].recv(ciphertexts));
 
         matches.reserve(std::count(choiceBits.begin(), choiceBits.end(), u8 { 1 }));
         PRNG payloadPrng;

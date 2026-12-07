@@ -9,13 +9,16 @@
 
 extern bool LOG;
 
+// Additive multiplication shares in Z/(2^bitsLen), for any width from 1 to 64.
+// Inputs use their low bitsLen bits; mul() accumulates into out modulo 2^bitsLen.
 class MulSender {
 public:
-    MulSender(uint64_t num_, coproto::Socket *socket_);
+    MulSender(uint64_t num_, coproto::Socket *socket_, int bitsLen_ = 64);
     ~MulSender();
     void mul(std::vector<uint64_t> &in, std::vector<uint64_t> &out);
 
     uint64_t num;
+    const int bitsLen;
 
 private:
     coproto::Socket *socket;
@@ -25,11 +28,12 @@ private:
 
 class MulRecver {
 public:
-    MulRecver(uint64_t num_, coproto::Socket *socket_);
+    MulRecver(uint64_t num_, coproto::Socket *socket_, int bitsLen_ = 64);
     ~MulRecver();
     void mul(std::vector<uint64_t> &in, std::vector<uint64_t> &out);
 
     uint64_t num;
+    const int bitsLen;
 
 private:
     coproto::Socket *socket;
@@ -43,4 +47,5 @@ void runMul(
     std::vector<uint64_t> &sendOut,
     std::vector<uint64_t> &recvOut,
     std::array<coproto::AsioSocket, 2> &sockets,
-    bool roleInverse = false);
+    bool roleInverse = false,
+    int bitsLen = 64);

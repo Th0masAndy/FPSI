@@ -85,6 +85,29 @@ private:
     u64 mDimension = 0;
 };
 
+// Local hash-table keys still compare every coordinate: hash collisions never
+// identify two distinct cells. Spans must refer to stable point storage.
+struct PointHash {
+    std::size_t operator()(std::span<const u64> point) const noexcept
+    {
+        u64 hash = point.size();
+        for (u64 x : point) {
+            x += 0x9e3779b97f4a7c15ULL;
+            x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+            x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+            hash ^= (x ^ (x >> 31)) + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+        }
+        return hash;
+    }
+};
+
+struct PointEqual {
+    bool operator()(std::span<const u64> a, std::span<const u64> b) const noexcept
+    {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end());
+    }
+};
+
 std::tuple<PointSet, PointSet> genInputs(u64 n, u64 d);
 
 inline u64 low(const oc::block &blk)
