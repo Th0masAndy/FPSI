@@ -4,6 +4,7 @@
 #include <cryptoTools/Common/Defines.h>
 #include <cryptoTools/Common/block.h>
 #include <cryptoTools/Crypto/PRNG.h>
+#include <bit>
 #include <format>
 #include <iostream>
 #include <thread>
@@ -502,6 +503,7 @@ void LocalMapPrefix(PointSet &inputs, std::vector<block> &pid, std::vector<block
     u64 d = inputs[0].size();
     int prefixNum = prefixNumMap.at(2 * delta);
     auto U = prefixLenMap.at(2 * delta);
+    const u64 maxBlockLog = std::bit_width(2 * u64(delta)) - 1;
 
     pid.resize(m);
 
@@ -563,11 +565,19 @@ void LocalMapPrefix(PointSet &inputs, std::vector<block> &pid, std::vector<block
         for (u64 j = 0; j < intervals[i].size(); j++) {
             auto [start, end] = intervals[i][j];
             auto randR_i_j = randR[i * m + j];
-            u32 segNum = static_cast<u32>(std::ceil((end - start + 1) / double(2 * delta + 1))); // every sub interval at most length of (2*delta+1)
-            for (u64 k = 0; k < segNum; k++) {
-                u64 segStart = start + k * (2 * delta + 1);
-                u64 segEnd = std::min(end, segStart + (2 * delta));
-                auto prefixes = getIntervalPrefixSet(segStart, segEnd, U);
+            if (start > end) {
+                throw std::invalid_argument("LocalMapPrefix interval wraps the uint64 domain");
+            }
+            // Cover the entire merged interval with aligned dyadic blocks,
+            // each of length at most 2*delta. Refining these blocks to U cannot
+            // exceed the sum of the original intervals' prefix budgets.
+            for (;;) {
+                u64 blockLog = std::min<u64>(maxBlockLog, std::countr_zero(start));
+                while ((u64(1) << blockLog) - 1 > end - start) {
+                    --blockLog;
+                }
+                const u64 blockSize = u64(1) << blockLog;
+                auto prefixes = getIntervalPrefixSet(start, start + (blockSize - 1), U);
                 for (auto &p : prefixes) {
                     block key = block(i << 32, 0) ^ p;
                     block val = ZeroBlock;
@@ -578,6 +588,12 @@ void LocalMapPrefix(PointSet &inputs, std::vector<block> &pid, std::vector<block
                     listKey.push_back(key);
                     listVal.push_back(val);
                 }
+                // Test the remaining distance before advancing, including when
+                // the last block ends at UINT64_MAX.
+                if (blockSize - 1 == end - start) {
+                    break;
+                }
+                start += blockSize;
             }
         }
     }
