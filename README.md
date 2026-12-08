@@ -162,7 +162,7 @@ We also thank Peter Rindal for the open-source [secure-join](https://github.com/
 If you make use of our work, please consider citing us:
 
 ```bibtex
-@INPROCEEDINGS{
+@inproceedings{
   title={Efficient fuzzy private set intersection from secret-shared OPRF},
   author={Yang, Xinpeng and Hao, Meng and Weng, Chenkai and Deng, Robert H and Wen, Yonggang and Zhang, Tianwei},
   booktitle={2026 IEEE Symposium on Security and Privacy (SP)},
@@ -177,5 +177,12 @@ If you make use of our work, please consider citing us:
   booktitle={Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security},
   year={2026},
   publisher={ACM}
+}
+
+@inproceedings{yang2027efficient,
+  title={Efficient Fuzzy PSI and Its Extensions from Secret-shared Fuzzy Matching},
+  author={Yang, Xinpeng and Hao, Meng and Jia, Yanxue and Weng, Chenkai and Wen, Yonggang and Zhang, Tianwei},
+  booktitle={36th USENIX Security Symposium (USENIX Security 27)},
+  year={2027}
 }
 ```
