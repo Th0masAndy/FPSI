@@ -57,7 +57,7 @@ Show all options:
 | `-offset` | Cell-offset ssFMat | unique cell on either side; supports all three metrics |
 | `-ca` | Cardinality only | requires `-offset`; counts each matching sender element once |
 | `-sp` | Sender privacy | cell-offset ssFMat; unique cell on either side; supports all three metrics |
-| `-sender` | One-sided protocol direction | flag; use the sender-sided protocol |
+| `-sender` | One-sided protocol direction | flag; sender-sided unique cell; omitted = receiver-sided |
 | `-n` | Input set size per party | integer; takes precedence over `-nn` |
 | `-nn` | log2 of input set size | `n = 2^nn`; default `10` (1,024 points per party) |
 | `-d` | Dimension | integer, default `2` |
